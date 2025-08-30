@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>📊Pin2Pocket Salary & Monthly Expenses Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a33;
+      --muted: #7180b8;
+      --text: #e6ecff;
+      --accent: #8ab4ff;
+      --accent-2: #a6f0d0;
+      --danger: #ff6b6b;
+      --warn: #ffd166;
+      --ok: #7dd87d;
+      --ring: rgba(138,180,255,0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 80% -10%, #1b2551 0%, var(--bg) 60%);
+      color: var(--text);
+    }
+    header {
+      padding: 28px 20px 8px; text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: 0.2px; }
+    header p { margin: 0; color: var(--muted); }
+
+    .container { max-width: 1100px; margin: 16px auto 40px; padding: 0 16px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 960px) { .grid { grid-template-columns: 1.1fr 0.9fr; } }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card header { text-align: left; padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .card header h2 { margin: 0; font-size: 18px; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    .section { padding: 16px 18px 20px; }
+
+    label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; padding: 12px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+      background: #0e1530; color: var(--text);
+      outline: none; transition: box-shadow 0.15s ease, border 0.15s ease;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+
+    .pill { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 999px; font-size: 12px; color: #0d1a2a; background: var(--accent-2); font-weight: 600; }
+    .muted { color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    td input[type="number"] { width: 140px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button {
+      background: #19244e; color: var(--text); border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; letter-spacing: 0.2px;
+      transition: transform 0.06s ease, background 0.2s, border 0.2s;
+    }
+    button:hover { background: #22306a; }
+    button:active { transform: translateY(1px); }
+    .btn-accent { background: #2649b7; border-color: #2c56d3; }
+    .btn-accent:hover { background: #2e58dd; }
+    .btn-ghost { background: transparent; }
+    .btn-danger { background: #4c1f1f; border-color: #6a2929; }
+
+    .summary {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 8px;
+    }
+    .kpi { background: #0e1530; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 14px; }
+    .kpi h3 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi p { margin: 6px 0 0; font-size: 20px; font-weight: 700; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .warn { color: var(--warn); }
+    .danger { color: var(--danger); }
+    .ok { color: var(--ok); }
+
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin: 28px 0 40px; }
+    .small { font-size: 12px; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+
+    .category-row { display: grid; grid-template-columns: 1.2fr 0.7fr 0.5fr 0.2fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    .category-row:last-child { border-bottom: none; }
+    .remove { background: transparent; border-color: rgba(255,255,255,0.12); }
+
+    .note { background: rgba(255,255,255,0.04); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 10px 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+
+     <header>
+    <h1>Salary & Monthly Expenses Planner</h1>
+    <p class="author">&lt;/&gt; Designed & Developed by <strong>Pintu Pandit</strong></p>
+    <p>Plan your income, assign budgets to categories, and track the remaining balance — fast and simple.</p>
+  </header>
+
+  <div class="container">
+    <!-- Left: Planner Form -->
+    <section class="card" aria-labelledby="plannerHeading">
+      <header>
+        <h2 id="plannerHeading">Planner</h2>
+      </header>
+    <div class="section">
+    <div class="form-group">
+      <label for="month">Month</label>
+      <input type="month" id="month" />
+
+       <label for="company">Company Name</label>
+      <input type="text" id="company" name="company" placeholder="Enter company name" required>
+
+      <label for="mobile">Mobile Number (+91)</label>
+      <input type="text" id="mobile" name="mobile" placeholder="+91XXXXXXXXXX" required>
+      <p class="error" id="mobileError"></p>
+
+      <label for="role">Your Role</label>
+      <input type="text" id="role" name="role" placeholder="Enter your role" required>
+  </div>
+          <div class="form-group">
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="₹">₹ Indian Rupee</option>
+            <option value="$">$ US Dollar</option>
+            <option value="€">€ Euro</option>
+            <option value="£">£ British Pound</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="income">Net Monthly Salary</label>
+          <input type="number" id="income" min="0" step="0.01" placeholder="0.00" />
+        </div>
+
+        <div class="summary" id="summary">
+          <div class="kpi">
+            <h3>Total Budgeted</h3>
+            <p id="totalBudget">₹0</p>
+            <div class="sub" id="budgetPct">0% of income</div>
+          </div>
+          <div class="kpi">
+            <h3>Remaining</h3>
+            <p id="remaining">₹0</p>
+            <div class="sub" id="remainingHint">Good to go</div>
+          </div>
+          <div class="kpi">
+            <h3>Categories</h3>
+            <p id="catCount">0</p>
+            <div class="sub">active lines</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
+          <span class="pill" title="Auto-saved to your browser">Auto Save: ON</span>
+          <span class="muted small">Tip: Press Enter to recalc quickly. Use Export for backup.</span>
+        </div>
+
+        <div style="margin-top:16px;" class="note small">
+          Preloaded categories include: Family Support, Due/EMI & Interest, PG Rent, Mutual Fund, Wife Expenses, Personal, Medical Emergency, Tour & Travels, Dress & Gifting, God & Temples Savings, Bank Account Savings, Other Expenses. You can rename, reorder, or add more.
+        </div>
+
+        <div style="margin-top:18px;">
+          <div class="category-row">
+            <div>Category</div>
+            <div>Amount</div>
+            <div>% of Income</div>
+            <div></div>
+          </div>
+          <div id="categories"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-accent" id="addCategory">+ Add Category</button>
+          <button id="resetPlan" class="btn-ghost">Reset to Defaults</button>
+          <button id="exportJson" class="btn-ghost">Export JSON</button>
+          <button id="importJson" class="btn-ghost">Import JSON</button>
+          <button id="printView" class="btn-ghost">Print</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Visualization -->
+    <section class="card" aria-labelledby="vizHeading">
+      <header>
+        <h2 id="vizHeading">Breakdown</h2>
+      </header>
+      <div class="section">
+        <canvas id="chart" height="260" aria-label="Expense distribution chart" role="img"></canvas>
+        <div style="margin-top: 14px;" class="small muted">
+          The chart shows each category's share of your income. Hover for details.
+        </div>
+        <div style="margin-top: 18px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="right">Amount</th>
+                <th class="right">% of Income</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot>
+              <tr>
+                <th>Total</th>
+                <th class="right" id="tableTotal">—</th>
+                <th class="right" id="tablePct">—</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Built for you — offline-first, private (data stays in your browser), and printable.
+
+    <!-- Add this just before </body> -->
+<footer class="footer">
+  <p>
+    © <span id="year"></span> Salary & Monthly Expenses Planner.  
+    Built with ❤️ by You.
+  </p>
+  <p>
+    <a href="https://github.com/GPSPintu" target="_blank"> ✨ GitHub </a> · 
+    <a href="https://www.linkedin.com/in/thegps/" target="_blank"> ✨ LinkedIn </a> · 
+    <a href="https://pintupandit.github.io/thegps/">✨ Pintu - The Gps ✨</a>
+
+  </p>
+</footer>
+
+<style>
+  .footer {
+    background: #121a33;
+    color: #cfe0ff;
+    text-align: center;
+    padding: 20px;
+    border-radius: 16px;
+    margin-top: 40px;
+    font-size: 14px;
+  }
+  .footer a {
+    color: #8ab4ff;
+    text-decoration: none;
+    margin: 0 6px;
+  }
+  .footer a:hover {
+    text-decoration: underline;
+  }
+</style>
+
+<script>
+  // auto year
+  document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+
+</footer>
+
+ <!-- Add this in <head> after Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+<script>
+  // ---------- Utilities ----------
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const number = (v) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const fmt = (v) => {
+    const cur = $('#currency').value || '₹';
+    try {
+      return cur + ' ' + number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    } catch {
+      return cur + ' ' + v;
+    }
+  };
+
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  const todayMonth = () => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${yyyy}-${mm}`;
+  };
+
+  // ---------- State ----------
+  const DEFAULT_CATEGORIES = [
+    'Family Support',
+    'Due / EMI & Interest',
+    'PG Rent',
+    'Mutual Fund',
+    'Wife Expenses',
+    'Personal Expenses',
+    'Medical Emergency',
+    'Tour & Travels',
+    'Dress & Gifting',
+    'God & Temples Savings',
+    'Bank Account Savings',
+    'Other Expenses'
+  ];
+
+  const state = {
+    month: todayMonth(),
+    currency: '₹',
+    income: 0,
+    lines: [] // { id, name, amount }
+  };
+
+  let chart;
+
+  // ---------- Persistence ----------
+  const LS_KEY = 'salary-planner-v1';
+  const load = () => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      Object.assign(state, data);
+    } catch (e) {
+      console.warn('Load failed', e);
+    }
+  };
+  const save = () => localStorage.setItem(LS_KEY, JSON.stringify(state));
+
+  // ---------- DOM Builders ----------
+  const lineRow = (line) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'category-row';
+    wrap.dataset.id = line.id;
+    wrap.innerHTML = `
+      <input type="text" value="${line.name}" aria-label="Category name" />
+      <input type="number" min="0" step="0.01" value="${line.amount}" aria-label="Category amount" />
+      <div class="right muted" data-pct>0%</div>
+      <button class="remove" title="Remove">✕</button>
+    `;
+
+    const [nameInput, amtInput] = wrap.querySelectorAll('input');
+    const pctBox = wrap.querySelector('[data-pct]');
+    const removeBtn = wrap.querySelector('button.remove');
+
+    const sync = () => {
+      line.name = nameInput.value.trim() || 'Untitled';
+      line.amount = number(amtInput.value);
+      pctBox.textContent = percentOfIncome(line.amount);
+      recalc();
+      save();
+    };
+
+    nameInput.addEventListener('input', sync);
+    amtInput.addEventListener('input', sync);
+    nameInput.addEventListener('change', sync);
+    amtInput.addEventListener('change', sync);
+
+    removeBtn.addEventListener('click', () => {
+      state.lines = state.lines.filter((l) => l.id !== line.id);
+      wrap.remove();
+      recalc();
+      save();
+    });
+
+    return wrap;
+  };
+
+  const percentOfIncome = (val) => {
+    const inc = number(state.income);
+    if (inc <= 0) return '—';
+    const pct = (number(val) / inc) * 100;
+    return pct.toFixed(1) + '%';
+  };
+
+  // ---------- Initialization ----------
+  const initDefaults = () => {
+    state.lines = DEFAULT_CATEGORIES.map((name) => ({ id: uid(), name, amount: 0 }));
+  };
+
+  const mount = () => {
+    // Pre-populate
+    $('#month').value = state.month || todayMonth();
+    $('#currency').value = state.currency || '₹';
+    $('#income').value = state.income || 0;
+
+    const cont = $('#categories');
+    cont.innerHTML = '';
+    state.lines.forEach((line) => cont.appendChild(lineRow(line)));
+
+    recalc();
+    save();
+  };
+
+  // ---------- Calculations & UI Update ----------
+  const recalc = () => {
+    const total = state.lines.reduce((s, l) => s + number(l.amount), 0);
+    const income = number(state.income);
+    $('#totalBudget').textContent = fmt(total);
+    $('#remaining').textContent = fmt(income - total);
+    $('#catCount').textContent = String(state.lines.length);
+
+    const pct = income > 0 ? (total / income) * 100 : 0;
+    $('#budgetPct').textContent = `${pct.toFixed(1)}% of income`;
+
+    // Remaining hint
+    const hint = $('#remainingHint');
+    if (income === 0 && total === 0) {
+      hint.textContent = 'Add your income to begin';
+      hint.className = 'sub muted';
+    } else if (income - total > 0) {
+      hint.textContent = 'You are under budget';
+      hint.className = 'sub ok';
+    } else if (income - total === 0) {
+      hint.textContent = 'Perfectly allocated';
+      hint.className = 'sub';
+    } else {
+      hint.textContent = 'Over budget! Reduce some categories';
+      hint.className = 'sub danger';
+    }
+
+    // Table
+    const body = $('#tableBody');
+    body.innerHTML = '';
+    state.lines.forEach((l) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(l.name)}</td><td class="right">${fmt(l.amount)}</td><td class="right">${percentOfIncome(l.amount)}</td>`;
+      body.appendChild(tr);
+    });
+    $('#tableTotal').textContent = fmt(total);
+    $('#tablePct').textContent = income > 0 ? ((total / income) * 100).toFixed(1) + '%' : '—';
+
+    // Chart
+    renderChart();
+
+    // Update inline pct chips
+    $$('#categories .category-row').forEach((row, idx) => {
+      const l = state.lines[idx];
+      const pctBox = row.querySelector('[data-pct]');
+      pctBox.textContent = percentOfIncome(l.amount);
+    });
+  };
+
+  const escapeHtml = (s) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const renderChart = () => {
+    const ctx = $('#chart');
+    const labels = state.lines.map((l) => l.name);
+    const data = state.lines.map((l) => number(l.amount));
+    const cur = $('#currency').value || '₹';
+
+    // generate colors deterministically
+    const colors = labels.map((_, i) => {
+      const hue = (i * 37) % 360; // spread colors
+      return `hsl(${hue} 70% 55%)`;
+    });
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: colors }] },
+      options: {
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#cfe0ff' } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) =>
+                `${ctx.label}: ${cur} ${number(ctx.parsed).toLocaleString()} (${percentOfIncome(
+                  ctx.parsed
+                )})`
+            }
+          },
+          datalabels: {
+            color: '#fff',
+            font: { weight: 'bold' },
+            formatter: (value) => {
+              if (value === 0) return '';
+              const pct = ((value / number(state.income)) * 100).toFixed(1);
+              return cur + ' ' + value.toLocaleString() + ' (' + pct + '%)';
+            }
+          }
+        },
+        cutout: '58%'
+      },
+      plugins: [ChartDataLabels]
+    });
+  };
+
+  // ---------- Event Listeners ----------
+  $('#month').addEventListener('change', (e) => {
+    state.month = e.target.value;
+    save();
+  });
+  $('#currency').addEventListener('change', (e) => {
+    state.currency = e.target.value;
+    recalc();
+    save();
+  });
+  $('#income').addEventListener('input', (e) => {
+    state.income = number(e.target.value);
+    recalc();
+    save();
+  });
+
+  $('#addCategory').addEventListener('click', () => {
+    const line = { id: uid(), name: 'New Category', amount: 0 };
+    state.lines.push(line);
+    $('#categories').appendChild(lineRow(line));
+    recalc();
+    save();
+  });
+
+  $('#resetPlan').addEventListener('click', () => {
+    if (!confirm('Reset categories and amounts to defaults?')) return;
+    initDefaults();
+    mount();
+    recalc();
+    save();
+  });
+
+  $('#exportJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `salary-planner-${state.month || todayMonth()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  $('#importJson').addEventListener('click', async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== 'object') throw new Error('Invalid file');
+        Object.assign(state, {
+          month: data.month || todayMonth(),
+          currency: data.currency || '₹',
+          income: number(data.income),
+          lines: Array.isArray(data.lines)
+            ? data.lines.map((l) => ({
+                id: l.id || uid(),
+                name: String(l.name || 'Untitled'),
+                amount: number(l.amount)
+              }))
+            : state.lines
+        });
+        mount();
+        recalc();
+        save();
+      } catch (e) {
+        alert('Import failed: ' + e.message);
+      }
+    };
+    input.click();
+  });
+
+  $('#printView').addEventListener('click', () => window.print());
+
+  // Keyboard: Enter to recalc
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') recalc();
+  });
+
+  // ---------- Boot ----------
+  load();
+  if (!state.lines || state.lines.length === 0) initDefaults();
+  if (!state.month) state.month = todayMonth();
+  mount();
+
+</script>
+<script src="app.js"></script>
+</body>
+</html>
+
+
